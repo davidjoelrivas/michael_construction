@@ -133,7 +133,13 @@ export default function IntroLoader({ businessName }) {
             background:
               "linear-gradient(90deg, rgba(229,37,140,0), rgba(229,37,140,0.55) 42%, rgba(59,130,246,0.5) 72%, rgba(59,130,246,0))",
             filter: "blur(1.5px)",
-            animation: run("introRoller"),
+            // Movimiento y fundido van en animaciones SEPARADAS: el movimiento
+            // tiene solo dos keyframes para compartir exactamente la misma
+            // curva que la revelación del logo (con paradas intermedias la
+            // curva se aplica por tramos y el rodillo se desfasa del borde).
+            animation: ready
+              ? `introRollerMove ${WIPE_MS}ms 150ms ${ease} both, introRollerFade ${WIPE_MS}ms 150ms linear both`
+              : "none",
           }}
         />
       </div>
@@ -145,11 +151,15 @@ export default function IntroLoader({ businessName }) {
           from { clip-path: inset(0 100% 0 0); }
           to   { clip-path: inset(0 0 0 0); }
         }
-        @keyframes introRoller {
-          0%   { left: -4%; opacity: 0; transform: translateX(-100%); }
+        @keyframes introRollerMove {
+          from { left: 0%; transform: translateX(-100%); }
+          to   { left: 100%; transform: translateX(-100%); }
+        }
+        @keyframes introRollerFade {
+          0%   { opacity: 0; }
           10%  { opacity: 1; }
           88%  { opacity: 1; }
-          100% { left: 100%; opacity: 0; transform: translateX(-100%); }
+          100% { opacity: 0; }
         }
         @keyframes introLift {
           from { transform: translateY(8px) scale(0.97); }
