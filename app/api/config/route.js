@@ -3,7 +3,13 @@ import { getConfig, updateConfig } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 
 export async function GET() {
-  return NextResponse.json({ config: await getConfig() });
+  const config = await getConfig();
+  // notifyEmail es donde llegan los avisos de leads: es interno. Si algún día
+  // Michael lo cambia a un correo privado, este endpoint público no debe
+  // revelarlo (el correo de contacto público sigue en "email").
+  // eslint-disable-next-line no-unused-vars
+  const { notifyEmail, ...publicConfig } = config;
+  return NextResponse.json({ config: publicConfig });
 }
 
 export async function PATCH(request) {

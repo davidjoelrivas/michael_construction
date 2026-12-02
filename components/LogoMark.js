@@ -11,22 +11,25 @@
 // variantes: es el color de acento fijo de la identidad aprobada.
 // ---------------------------------------------------------------------------
 
+// Monograma "MK" (Maykar) con una pincelada naranja debajo, tomado de la idea
+// del logo del cliente (las letras MK + la pintura), simplificado para que se
+// lea bien a tamaño pequeño en el header, el footer y el favicon. El logo
+// completo del cliente (casa, pintor, pincelada) vive en /brand/maykar-logo.*
+// y se usa en la bienvenida (components/IntroLoader.js) y al compartir el
+// enlace. Si cambias este dibujo, actualiza también app/icon.svg.
 export function LogoIcon({ className = "h-8 w-8", variant = "dark" }) {
-  const front = variant === "light" ? "#FFFFFF" : "#0E2D57";
-  const wing = "#F47B20";
-  const punch = variant === "light" ? "#0A0F1C" : "#FFFFFF";
+  const letters = variant === "light" ? "#FFFFFF" : "#0E2D57";
+  const paint = "#F47B20"; // naranja de marca: no cambia entre variantes
 
   return (
     <svg viewBox="0 0 64 52" className={className} role="img" aria-hidden="true">
-      {/* "Ala"/pincelada naranja — desplazada a la derecha y más alta, se
-          asoma detrás del techo principal (color de acento fijo de marca,
-          no cambia entre variantes claro/oscuro) */}
-      <path d="M25 30 L41 6 L57 30 Z" fill={wing} />
-      {/* Agua principal / casa (azul marino o blanca según el fondo) */}
-      <path d="M3 32 L27 9 L51 32 Z" fill={front} />
-      {/* Ventana de 4 paneles en el punto donde se cruzan ambas formas */}
-      <rect x="21" y="21" width="12" height="11" rx="0.5" fill={punch} />
-      <path d="M27 21 V32 M21 26.5 H33" stroke={front} strokeWidth="1.3" />
+      {/* M */}
+      <path d="M4 38V4h8l6 13 6-13h8v34h-7V17.5l-5.5 11.5h-3L11 17.5V38z" fill={letters} />
+      {/* K (el último triángulo rellena la muesca entre los dos brazos) */}
+      <path d="M36 4h7v34h-7z M43 19L51 4h8.5L47.5 23z M46 20L60 38h-8.5L41 24z M43 16L49 22.5L43 28z" fill={letters} />
+      {/* Pincelada de pintura bajo las letras + gota */}
+      <path d="M1 44.5C20 41.5 44 42 63 40.5L62 46C44 48 22 47.5 5 51.5 3 51 1.5 48 1 44.5Z" fill={paint} />
+      <circle cx="58" cy="50" r="1.4" fill={paint} />
     </svg>
   );
 }

@@ -29,7 +29,7 @@ export default async function AdminDashboard() {
       <div className="border border-line bg-white">
         {leads.length === 0 && (
           <div className="p-8 text-center text-sm text-ink-faint">
-            Aún no hay leads. Prueba el formulario de contacto o el estimador en el sitio público.
+            Aún no hay leads. Aquí aparecerán las solicitudes del formulario de contacto del sitio público.
           </div>
         )}
         {leads.slice(0, 6).map((l) => (

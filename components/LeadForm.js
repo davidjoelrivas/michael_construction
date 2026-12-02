@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 
 export default function LeadForm({
@@ -20,6 +20,9 @@ export default function LeadForm({
     website: "", // honeypot — hidden from real users, left blank
     ...prefill,
   });
+  // Momento en que el formulario se mostró: el servidor descarta envíos que
+  // llegan al instante (un humano no llena nombre y teléfono en <1.5 s).
+  const shownAt = useRef(Date.now());
   const [status, setStatus] = useState("idle"); // idle | sending | done | error
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -35,7 +38,7 @@ export default function LeadForm({
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, canalOrigen }),
+        body: JSON.stringify({ ...form, canalOrigen, elapsedMs: Date.now() - shownAt.current }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "failed");

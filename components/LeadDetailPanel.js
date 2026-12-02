@@ -47,7 +47,7 @@ export default function LeadDetailPanel({ lead: initialLead }) {
         <dl className="grid grid-cols-2 gap-4 border-t border-line pt-5 text-sm">
           <Field label="Canal" value={lead.canalOrigen} />
           <Field label="Tipo de trabajo" value={lead.tipoTrabajo || "—"} />
-          <Field label="Estimado con IA" value={lead.estimadoMin ? `$${lead.estimadoMin}–$${lead.estimadoMax}` : "No calculado"} />
+          <Field label="Estimado" value={lead.estimadoMin ? `$${lead.estimadoMin}–$${lead.estimadoMax}` : "No calculado"} />
           <Field label="Correo" value={lead.email || "—"} />
         </dl>
 

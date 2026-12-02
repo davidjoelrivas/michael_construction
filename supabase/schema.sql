@@ -115,7 +115,7 @@ insert into services (id, title, short_desc, items, sort_order) values
 on conflict (id) do nothing;
 
 insert into faq (id, question, answer, sort_order) values
-  ('f1', 'Is the estimate really free?', 'Yes. The range you see from the AI estimator has no cost and no obligation, and the visit to confirm the exact price is free too.', 1),
+  ('f1', 'Is the estimate really free?', 'Yes. Estimates are free and there''s no obligation — just send us a text with a few details about your project, and Michael will set up a visit.', 1),
   ('f2', 'What is the price based on?', 'The type of project, the approximate size, and the current condition you tell us about, compared against the real cost of similar jobs. Michael always confirms the final number in person before work starts.', 2),
   ('f3', 'How fast do you respond?', 'Michael personally reviews every request and almost always responds the same day, by phone, text, or email.', 3),
   ('f4', 'Are you licensed and insured?', 'We are a family-owned local business -- reach out and we will walk you through exactly where things stand on licensing and insurance for your project.', 4)

@@ -36,7 +36,12 @@ export const metadata = {
   openGraph: {
     type: "website",
     siteName: "Maykar Professional Painting",
+    title: "Maykar Professional Painting — Painting & Home Repairs in Virginia",
+    description: "Interior and exterior painting, plus home repairs. Text us for a free estimate.",
+    // Imagen que se ve al compartir el enlace por WhatsApp, Facebook, iMessage…
+    images: [{ url: "/brand/og-image.jpg", width: 1200, height: 630, alt: "Maykar Professional Painting logo" }],
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function RootLayout({ children }) {
@@ -64,7 +69,7 @@ export default async function RootLayout({ children }) {
         <script
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
       </body>
     </html>

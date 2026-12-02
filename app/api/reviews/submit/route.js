@@ -14,7 +14,15 @@ export async function POST(request) {
     return NextResponse.json({ error: "Too many requests. Please try again shortly." }, { status: 429 });
   }
 
-  const body = await request.json();
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
 
   // Honeypot — igual que en el formulario de leads.
   if (body.website) {
@@ -29,6 +37,7 @@ export async function POST(request) {
   const errors = [];
   if (!author || author.length < 2) errors.push("Please enter your name.");
   if (author.length > 120) errors.push("Name is too long.");
+  if (neighborhood.length > 120) errors.push("Neighborhood is too long.");
   if (!text || text.length < 10) errors.push("Please write a few words about your experience.");
   if (text.length > 1000) errors.push("Review is too long.");
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) errors.push("Please choose a star rating.");

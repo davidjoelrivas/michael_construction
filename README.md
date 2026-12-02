@@ -50,7 +50,9 @@ Public site at `http://localhost:3000`, admin at `http://localhost:3000/admin`.
 | `SUPABASE_URL` | Yes | Supabase → Project Settings → API |
 | `SUPABASE_SECRET_KEY` | Yes | Server-only secret key. Never expose it with a `NEXT_PUBLIC_` prefix |
 | `RESEND_API_KEY` | For email | Without it, lead emails are only logged to the server console |
-| `NEXT_PUBLIC_SITE_URL` | Optional | Public URL used in SEO metadata and email links. Defaults to `https://maykarpainting.vercel.app` |
+| `RESEND_FROM_EMAIL` | After domain purchase | Sender address on the verified domain (e.g. `no-reply@yourdomain.com`). Defaults to Resend's test sender `onboarding@resend.dev`, which only delivers to the Resend account's own email |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Public URL used in SEO metadata and email links. Defaults to `https://maykarpainting.vercel.app` — **set it to the custom domain once connected** |
+| `CRON_SECRET` | Recommended | Random string. When set, `/api/keepalive` only answers the Vercel cron (Vercel sends it automatically) |
 
 ## Admin panel (`/admin`)
 
@@ -58,6 +60,39 @@ Leads, site texts and contact details (including the business address),
 services, FAQ, testimonials (visitor reviews stay hidden until approved) and
 portfolio (before/after photo uploads, JPG/PNG/WEBP/HEIC up to 8 MB).
 Deleting a portfolio project also deletes its photos from storage.
+
+## Brand assets
+
+- `public/brand/maykar-logo.webp` / `.png` — the client's logo (house, painter on
+  the ladder, MK paint-splash emblem, wordmark), cropped without the contact
+  rows and with edges faded to white. Meant for **white backgrounds**.
+- `public/brand/og-image.jpg` — 1200×630 link preview (WhatsApp, Facebook, iMessage).
+- `components/LogoMark.js` — vector **MK monogram** (navy/white letters + orange
+  brush stroke) used in the header and footer. `app/icon.svg` and
+  `app/apple-icon.png` are the favicon / iPhone icon built from the same drawing.
+- `components/IntroLoader.js` — welcome animation: a paint roller sweeps left to
+  right and "paints" the logo. Shown once per tab, skipped with a tap, disabled
+  for `prefers-reduced-motion` and in `/admin`.
+
+## Security checklist when connecting the custom domain
+
+1. Vercel → Domains: add the domain, redirect `www` ↔ apex, wait for the HTTPS
+   certificate (Vercel issues it automatically; HSTS is already sent).
+2. Vercel → Environment Variables: set `NEXT_PUBLIC_SITE_URL` to the new
+   `https://…` URL, then redeploy.
+3. Resend → Domains: verify the domain (SPF + DKIM, add a DMARC record), then set
+   `RESEND_FROM_EMAIL`. Until then customer confirmation emails cannot be delivered.
+4. `ADMIN_PASSWORD`: use 16+ random characters (a password manager). `SESSION_SECRET`:
+   32+ random characters. Rotating `SESSION_SECRET` logs every admin session out.
+5. Set `CRON_SECRET` (any long random string).
+6. Supabase → Storage → `portfolio-photos`: set an 8 MB file-size limit and allow only
+   JPG/PNG/WEBP/HEIC. Keep `SUPABASE_SECRET_KEY` server-only (never `NEXT_PUBLIC_`).
+7. Supabase free plan has no backups: export the `leads` table periodically.
+8. If a new third-party service is added (analytics, chat, another map…), allow it in
+   the Content-Security-Policy in `next.config.js` or the browser will block it.
+
+Known limits: rate limiting (`lib/rateLimit.js`) is per serverless instance, so it only
+slows abuse. If the site gets real traffic or spam, move it to Upstash Redis.
 
 ## Photos
 

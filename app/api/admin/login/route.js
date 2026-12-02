@@ -9,9 +9,16 @@ export async function POST(request) {
     return NextResponse.json({ error: "Too many attempts. Please wait a few minutes." }, { status: 429 });
   }
 
-  const { password } = await request.json();
+  let password;
+  try {
+    ({ password } = await request.json());
+  } catch {
+    return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
+  }
 
-  if (!checkPassword(password)) {
+  if (typeof password !== "string" || !checkPassword(password)) {
+    // Pausa en cada intento fallido: encarece probar contraseñas en serie.
+    await new Promise((resolve) => setTimeout(resolve, 800));
     return NextResponse.json({ error: "Contraseña incorrecta." }, { status: 401 });
   }
 
