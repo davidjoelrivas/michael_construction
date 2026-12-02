@@ -12,8 +12,10 @@ import { usePathname } from "next/navigation";
 // Respeta prefers-reduced-motion (no se muestra en absoluto), no aparece en
 // el panel admin y se puede saltar tocando la pantalla.
 //
-// El logo va sobre fondo blanco a propósito: es el fondo del arte original
-// del cliente, así se integra sin recortes ni halos.
+// El arte original del cliente es un JPG con fondo blanco. En vez de recortarlo
+// (la casa amarilla queda detrás de las letras y se vería raro), se mezcla con
+// mix-blend-mode: multiply sobre un fondo de color suave: el blanco desaparece
+// y el logo queda "flotando", sin marco ni tarjeta.
 const LOGO_WEBP = "/brand/maykar-logo.webp";
 const LOGO_PNG = "/brand/maykar-logo.png";
 const WIPE_MS = 1300;
@@ -96,15 +98,21 @@ export default function IntroLoader({ businessName }) {
     <div
       aria-hidden="true"
       onClick={finish}
-      className={`fixed inset-0 z-[100] flex cursor-pointer items-center justify-center bg-white transition-opacity ${
+      className={`fixed inset-0 z-[100] flex cursor-pointer items-center justify-center transition-opacity ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
-      style={{ transitionDuration: `${FADE_MS}ms` }}
+      style={{
+        transitionDuration: `${FADE_MS}ms`,
+        // Fondo azul grisáceo suave (del cielo y el techo del logo). El centro
+        // más claro hace que el logo "respire" y no se vea cargado.
+        background: "radial-gradient(ellipse at 50% 42%, #F1F4FA 0%, #DCE4F0 55%, #C6D3E6 100%)",
+      }}
     >
-      <div
-        className="relative w-[min(78vw,400px)]"
-        style={{ aspectRatio: "500 / 423", animation: ready ? `introLift 900ms ${ease} both` : "none" }}
-      >
+      {/* IMPORTANTE: este contenedor NO debe tener transform/opacity/filter.
+          Eso crea un grupo de composición aislado y el mix-blend-mode del
+          logo dejaría de mezclarse con el fondo (volvería a verse el blanco
+          del JPG como un rectángulo). La animación de entrada va en la imagen. */}
+      <div className="relative w-[min(78vw,400px)]" style={{ aspectRatio: "500 / 423" }}>
         {/* Logo: se revela de izquierda a derecha, siguiendo al rodillo. */}
         <picture>
           <source srcSet={LOGO_WEBP} type="image/webp" />
@@ -119,7 +127,13 @@ export default function IntroLoader({ businessName }) {
             onLoad={() => setReady(true)}
             className="block h-full w-full select-none"
             draggable={false}
-            style={{ clipPath: "inset(0 100% 0 0)", animation: run("introWipe") }}
+            style={{
+              clipPath: "inset(0 100% 0 0)",
+              // "multiply": el blanco del JPG original se vuelve transparente
+              // sobre el fondo de color; los colores del logo se conservan.
+              mixBlendMode: "multiply",
+              animation: ready ? `${run("introWipe")}, introLift 900ms ${ease} both` : "none",
+            }}
           />
         </picture>
 
