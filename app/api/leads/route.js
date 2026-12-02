@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { createLead, listLeads, updateLead } from "@/lib/db";
+import { createLead, listLeads, updateLead, isDuplicateLead, hasRecentLeadFromEmail } from "@/lib/db";
 import { notifyNewLead } from "@/lib/notify";
 import { getSession } from "@/lib/auth";
 import { validateLead } from "@/lib/validate";
-import { rateLimit, getClientIp } from "@/lib/rateLimit";
+import { rateLimit, limitKey } from "@/lib/rateLimit";
 
 // Words that flag a lead as possibly urgent — combined with the explicit
 // "esUrgente" checkbox from the form. A word match alone no longer triggers
@@ -12,10 +12,16 @@ const SERVICE_TYPES = ["interior", "exterior", "reparacion"];
 const URGENT_WORDS =["today", "urgent", "emergency", "asap", "right away", "flooding", "burst pipe"];
 
 export async function POST(request) {
-  const ip = getClientIp(request);
-  const limit = rateLimit(`leads:${ip}`, { limit: 5, windowMs: 60_000 });
+  const limit = await rateLimit(limitKey("leads", request), { limit: 5, windowMs: 60_000 });
   if (!limit.allowed) {
     return NextResponse.json({ error: "Too many requests. Please try again in a minute." }, { status: 429 });
+  }
+  // Tope global: segunda barrera contra un ataque repartido entre muchas IPs
+  // (no le importa de dónde vengan). 60 solicitudes en 10 minutos es mucho más
+  // de lo que recibe un negocio local, pero protege el correo y los SMS.
+  const globalLimit = await rateLimit("leads:all", { limit: 60, windowMs: 10 * 60_000 });
+  if (!globalLimit.allowed) {
+    return NextResponse.json({ error: "We're receiving a lot of requests. Please call or text us directly." }, { status: 429 });
   }
 
   let body;
@@ -52,6 +58,15 @@ export async function POST(request) {
   const hasUrgentWord = URGENT_WORDS.some((w) => texto.includes(w));
   const urgente = hasUrgentWord && body.confirmaUrgencia === true;
 
+  // Doble clic / reenvío automático: misma solicitud exacta en 10 minutos. Se
+  // responde "ok" sin guardar ni avisar otra vez.
+  if (await isDuplicateLead(clean)) {
+    return NextResponse.json({ ok: true }, { status: 201 });
+  }
+  // Si a este correo ya se le confirmó algo en la última hora, el lead se
+  // guarda y se avisa al dueño, pero no se manda otra confirmación al cliente.
+  const skipCustomerEmail = clean.email ? await hasRecentLeadFromEmail(clean.email) : false;
+
   let lead;
   try {
     lead = await createLead({ ...clean, tipoTrabajo, canalOrigen, urgente, hasUrgentWord });
@@ -68,7 +83,7 @@ export async function POST(request) {
   // Un fallo al notificar o al registrar el resultado NO debe hacer fallar la
   // solicitud: el lead ya está guardado y visible en /admin/leads.
   try {
-    const notifyResult = await notifyNewLead(lead);
+    const notifyResult = await notifyNewLead(lead, { skipCustomerEmail });
     await updateLead(lead.id, { notified: notifyResult });
   } catch (err) {
     console.error("[leads] notificación falló:", err.message);

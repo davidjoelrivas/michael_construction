@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { addReview } from "@/lib/db";
-import { rateLimit, getClientIp } from "@/lib/rateLimit";
+import { addReview, countPendingReviews } from "@/lib/db";
+import { rateLimit, limitKey } from "@/lib/rateLimit";
 
 // Endpoint PÚBLICO (sin sesión) para que un visitante deje su propia
 // reseña desde /reviews. A propósito NO usa el mismo POST /api/reviews que
@@ -8,8 +8,7 @@ import { rateLimit, getClientIp } from "@/lib/rateLimit";
 // aquí queda como "pendiente" (isApproved: false) y solo aparece en el
 // sitio después de que Michael lo aprueba desde /admin/testimonios.
 export async function POST(request) {
-  const ip = getClientIp(request);
-  const limit = rateLimit(`review-submit:${ip}`, { limit: 5, windowMs: 60_000 });
+  const limit = await rateLimit(limitKey("review-submit", request), { limit: 5, windowMs: 60_000 });
   if (!limit.allowed) {
     return NextResponse.json({ error: "Too many requests. Please try again shortly." }, { status: 429 });
   }
@@ -44,6 +43,16 @@ export async function POST(request) {
 
   if (errors.length > 0) {
     return NextResponse.json({ error: errors.join(" ") }, { status: 400 });
+  }
+
+  // Si hay muchas reseñas sin revisar, es spam acumulándose: no se aceptan más
+  // hasta que Michael apruebe o borre las pendientes.
+  try {
+    if ((await countPendingReviews()) >= 40) {
+      return NextResponse.json({ error: "We can't take new reviews right now. Please try again later." }, { status: 429 });
+    }
+  } catch {
+    /* si la consulta falla, addReview fallará también y se ve el error normal */
   }
 
   const review = await addReview({ author, neighborhood, text, rating }, { isApproved: false });

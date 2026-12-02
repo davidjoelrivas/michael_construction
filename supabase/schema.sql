@@ -92,6 +92,9 @@ create table if not exists leads (
 );
 alter table leads enable row level security;
 
+-- Además de este archivo, ejecuta supabase/rate-limit.sql (limitador de
+-- peticiones compartido entre las copias del sitio).
+
 -- --- Datos de ejemplo (los mismos que ya tenías en modo demo) ---
 
 insert into config (id, data) values (1, '{

@@ -85,14 +85,30 @@ Deleting a portfolio project also deletes its photos from storage.
 4. `ADMIN_PASSWORD`: use 16+ random characters (a password manager). `SESSION_SECRET`:
    32+ random characters. Rotating `SESSION_SECRET` logs every admin session out.
 5. Set `CRON_SECRET` (any long random string).
-6. Supabase → Storage → `portfolio-photos`: set an 8 MB file-size limit and allow only
+6. Supabase → SQL Editor: run `supabase/rate-limit.sql` once (shared rate limiter).
+7. Supabase → Storage → `portfolio-photos`: set an 8 MB file-size limit and allow only
    JPG/PNG/WEBP/HEIC. Keep `SUPABASE_SECRET_KEY` server-only (never `NEXT_PUBLIC_`).
-7. Supabase free plan has no backups: export the `leads` table periodically.
-8. If a new third-party service is added (analytics, chat, another map…), allow it in
+8. Supabase free plan has no backups: export the `leads` table periodically.
+9. If a new third-party service is added (analytics, chat, another map…), allow it in
    the Content-Security-Policy in `next.config.js` or the browser will block it.
 
-Known limits: rate limiting (`lib/rateLimit.js`) is per serverless instance, so it only
-slows abuse. If the site gets real traffic or spam, move it to Upstash Redis.
+### Abuse protection
+
+- **Shared rate limiter** (`lib/rateLimit.js`): counts attempts in Supabase so every
+  serverless instance shares one counter (login 8 / 5 min per IP, contact form 5 / min per
+  IP plus 60 / 10 min for the whole site, reviews 5 / min per IP). **One-time setup:** run
+  `supabase/rate-limit.sql` in Supabase → SQL Editor. Until it is run, the site falls back to
+  an in-memory counter (works, but each instance counts separately) and logs
+  `contador compartido no disponible`. IPs are stored only as a hash.
+- **Duplicates / mail abuse:** the exact same request (same phone + same message) within
+  10 minutes is saved once; a customer email gets at most one confirmation per hour; new
+  public reviews stop being accepted while 40+ are waiting for approval.
+- **Admin sessions are revocable:** pressing "Salir" bumps a session epoch stored in the
+  `config` row (`sessionEpoch`, never exposed publicly), which invalidates every session,
+  including a copied cookie. Changing `ADMIN_PASSWORD` or `SESSION_SECRET` in Vercel also
+  logs everyone out.
+- **No email SDK:** `lib/mail.js` calls Resend's REST API directly (10 s timeout), so there is
+  no `resend` package to keep patched. `npm audit` reports 0 vulnerabilities.
 
 ## Photos
 
@@ -119,7 +135,7 @@ supabase/       database schema
 - Security headers (no framing, nosniff, referrer and permissions policies)
   are set in `next.config.js`. Old Spanish routes and the removed `/estimate`
   page redirect to their current equivalents there too.
-- Rate limiting (`lib/rateLimit.js`) is in-memory per instance, which is fine
-  at this traffic level.
+- Rate limiting (`lib/rateLimit.js`) is shared through Supabase once
+  `supabase/rate-limit.sql` has been run (see "Abuse protection" above).
 - Admin copy is in Spanish (the owner's working language); all public copy is
   in English for the US market.
